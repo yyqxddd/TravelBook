@@ -1,0 +1,965 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>福州 → 上海 行程规划</title>
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Sans+SC:wght@300;400;500;700&family=Noto+Serif+SC:wght@600;700&display=swap">
+<link rel="stylesheet" href="https://fastly.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
+<style>
+  :root{
+    --bg:#f7f3ec;
+    --card:#ffffff;
+    --ink:#2b2620;
+    --sub:#7a7064;
+    --line:#e8dfd1;
+    --accent:#c8553d;
+    --accent-soft:#f6e3dd;
+    --blue:#2f6f8f;
+    --blue-soft:#e2eef3;
+    --gold:#b8893a;
+    --radius:16px;
+    --shadow:0 4px 18px rgba(80,60,30,.08);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:"Noto Sans SC",-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    background:var(--bg);color:var(--ink);line-height:1.7;
+  }
+  .wrap{max-width:1080px;margin:0 auto;padding:0 18px}
+
+  /* ===== Header ===== */
+  header.hero{
+    background:linear-gradient(135deg,#3a332b 0%,#5c4a3a 60%,#8a5a3c 100%);
+    color:#fff;padding:56px 0 44px;
+  }
+  .hero .tag{font-size:13px;letter-spacing:.25em;text-transform:uppercase;opacity:.75}
+  .hero h1{font-family:"Noto Serif SC",serif;font-size:34px;margin:10px 0 8px;font-weight:700}
+  .hero p{opacity:.85;max-width:620px}
+
+  /* ===== Section ===== */
+  section{padding:44px 0 8px}
+  .sec-head{margin-bottom:22px}
+  .sec-head .en{font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--gold)}
+  .sec-head h2{font-family:"Noto Serif SC",serif;font-size:24px;margin-top:4px}
+  .sec-head p{color:var(--sub);font-size:14px;margin-top:6px}
+
+  /* ===== Timeline ===== */
+  .timeline{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+  .tl-card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow)}
+  .tl-card .date{font-size:13px;color:var(--accent);font-weight:700}
+  .tl-card .day{font-family:"Noto Serif SC",serif;font-size:17px;margin:4px 0 6px}
+  .tl-card .desc{font-size:13px;color:var(--sub)}
+
+  /* ===== Option cards ===== */
+  .options{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  .opt{
+    background:var(--card);border:2px solid var(--line);border-radius:var(--radius);
+    padding:22px;cursor:pointer;transition:all .18s ease;position:relative;box-shadow:var(--shadow);
+  }
+  .opt:hover{border-color:#d9c9b2}
+  .opt.selected{border-color:var(--accent);background:#fffaf8}
+  .opt .opt-tag{
+    position:absolute;top:16px;right:16px;font-size:11px;font-weight:700;line-height:1.35;
+    color:var(--accent);background:var(--accent-soft);padding:4px 10px;border-radius:999px;
+    white-space:normal;max-width:42%;text-align:right;
+  }
+  .opt.selected::after{
+    content:"已选择";position:absolute;top:46px;right:16px;
+    background:var(--accent);color:#fff;font-size:12px;padding:3px 10px;border-radius:999px;
+  }
+  .opt .opt-title{font-size:18px;font-weight:700;margin-bottom:2px;padding-right:124px}
+  .opt .opt-en{font-size:12px;color:var(--sub);letter-spacing:.08em}
+  .opt .price{margin:12px 0;font-size:15px}
+  .opt .price b{font-size:20px;color:var(--accent)}
+  .opt ul{list-style:none;margin-top:10px}
+  .opt ul li{font-size:13.5px;color:var(--ink);padding-left:18px;position:relative;margin:6px 0}
+  .opt ul li::before{content:"·";position:absolute;left:4px;color:var(--accent);font-weight:700}
+  .opt .fit{margin-top:12px;font-size:12.5px;color:var(--blue);background:var(--blue-soft);padding:8px 12px;border-radius:10px}
+
+  /* ===== 通勤与拉线地图 ===== */
+  .commute{margin-top:12px;border-top:1px dashed var(--line);padding-top:10px}
+  .commute-row{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;padding:3px 0;color:var(--ink)}
+  .commute-row .mode{color:var(--sub);flex:none}
+  .commute-row b{color:var(--blue)}
+  .commute-sub{font-size:12px;color:var(--sub);padding:2px 0 2px 0}
+  .route-map{height:190px;border-radius:12px;overflow:hidden;margin-top:10px;border:1px solid var(--line);background:#eef2f0}
+  .map-note{font-size:11.5px;color:var(--sub);margin-top:6px}
+  .map-tip{background:#fff;border:1px solid var(--line);border-radius:6px;color:var(--accent);font-size:11px;font-weight:700;box-shadow:0 1px 4px rgba(0,0,0,.12)}
+  .map-tip::before{display:none}
+  .leaflet-container{font-family:inherit}
+  .map-marker-home{background:#c8553d;border:2px solid #fff;border-radius:50%;width:12px;height:12px}
+  .map-marker-dest{background:#2f6f8f;border:2px solid #fff;border-radius:50%;width:12px;height:12px}
+
+  /* ===== Day plan ===== */
+  .day-block{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:26px;box-shadow:var(--shadow);margin-bottom:22px}
+  .day-block .day-head{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+  .day-block .day-head .date{font-weight:700;color:var(--accent)}
+  .day-block .day-head h3{font-family:"Noto Serif SC",serif;font-size:19px}
+  .day-block .day-head .en{font-size:12px;color:var(--sub);letter-spacing:.1em}
+  .route{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:14px}
+  .stop{border-left:3px solid var(--gold);padding:4px 0 4px 14px}
+  .stop .time{font-size:12.5px;color:var(--gold);font-weight:700}
+  .stop .place{font-size:15px;font-weight:500;margin:2px 0}
+  .stop .note{font-size:13px;color:var(--sub)}
+
+  /* ===== 方案内嵌餐饮折叠 ===== */
+  .food-fold{margin-top:14px;border-top:1px dashed var(--line);padding-top:10px}
+  .food-fold summary{cursor:pointer;font-size:13px;font-weight:700;color:var(--blue);list-style:none;display:flex;align-items:center;gap:6px;user-select:none}
+  .food-fold summary::before{content:"▸";color:var(--accent)}
+  .food-fold[open] summary::before{content:"▾"}
+  .food-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:12px}
+  .shop{
+    background:var(--card);border:2px solid var(--line);border-radius:var(--radius);
+    padding:14px;cursor:pointer;transition:all .18s ease;position:relative;box-shadow:var(--shadow);
+  }
+  .shop:hover{border-color:#d9c9b2}
+  .shop.selected{border-color:var(--accent);background:#fffaf8}
+  .shop.selected::after{
+    content:"已勾选";position:absolute;top:12px;right:12px;
+    background:var(--accent);color:#fff;font-size:12px;padding:3px 10px;border-radius:999px;
+  }
+  .shop .shop-name{font-size:15px;font-weight:700;padding-right:60px}
+  .shop .shop-area{font-size:12px;color:var(--sub);margin:3px 0 8px}
+  .shop .shop-dish{font-size:13px;color:var(--ink)}
+  .shop .shop-price{font-size:12.5px;color:var(--gold);margin-top:8px}
+  @media(max-width:860px){.food-grid{grid-template-columns:1fr}}
+
+  /* ===== Checklist ===== */
+  .check-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:18px}
+  .check{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px}
+  .check h4{font-size:15px;margin-bottom:10px;color:var(--blue)}
+  .check ul{list-style:none}
+  .check li{font-size:13.5px;padding:5px 0 5px 24px;position:relative}
+  .check li::before{content:"☐";position:absolute;left:0;color:var(--gold)}
+  .warn{background:var(--accent-soft);border-radius:12px;padding:16px 18px;margin-top:16px;font-size:13.5px}
+  .warn b{color:var(--accent)}
+
+  /* ===== Summary ===== */
+  .summary{
+    background:#2b2620;color:#fff;border-radius:var(--radius);
+    padding:20px 24px;box-shadow:var(--shadow);margin:30px 0 40px;
+  }
+  .summary h3{font-size:15px;margin-bottom:10px;letter-spacing:.05em}
+  .summary .sum-row{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;font-size:13.5px}
+  @media(max-width:860px){.summary .sum-row{grid-template-columns:repeat(2,1fr)}}
+  .summary .sum-row div span{display:block;opacity:.6;font-size:12px;margin-bottom:2px}
+  .summary .empty{opacity:.55;font-size:13px}
+  .summary .sum-food{margin-top:14px;padding-top:14px;border-top:1px solid rgba(255,255,255,.15);font-size:13.5px}
+  .summary .sum-food .food-label{opacity:.6;font-size:12px;display:block;margin-bottom:6px}
+  .summary .sum-tags{display:flex;flex-wrap:wrap;gap:8px}
+  .summary .sum-tags span{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22);padding:4px 10px;border-radius:999px;font-size:12.5px}
+  .summary .sum-tags .empty{opacity:.55}
+
+  footer{text-align:center;color:var(--sub);font-size:12px;padding:24px 0 40px}
+
+  @media(max-width:860px){
+    .wrap{padding:0 10px}
+    .timeline{grid-template-columns:repeat(2,1fr)}
+    .options,.route,.check-grid,.summary .sum-row{grid-template-columns:1fr}
+    .hero h1{font-size:26px}
+    .day-block{padding:16px}
+    .check{padding:16px}
+    .opt{padding:16px}
+    .opt .opt-tag{
+      position:static;display:inline-block;max-width:100%;margin:0 0 10px;text-align:left;
+    }
+    .opt .opt-title{padding-right:0}
+    .opt.selected::after{position:static;display:inline-block;margin-left:8px;vertical-align:middle}
+  }
+</style>
+</head>
+<body>
+
+<!-- ===== Hero ===== -->
+<header class="hero">
+  <div class="wrap">
+    <div class="tag">Fuzhou → Shanghai · New Year Trip</div>
+    <h1>福州 → 上海 行程初步方案</h1>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <!-- ===== 概览时间线 ===== -->
+  <section>
+    <div class="sec-head">
+      <div class="en">Overview</div>
+      <h2>行程总览</h2>
+      <p>已订住宿：桔子酒店（上海浦东国际机场店），浦东新区祝桥镇施湾六路 566 号 3 幢。距浦东机场约 9.1 公里、车程 18–20 分钟，酒店提供免费接送机；距迪士尼直线约 7.5 公里，有迪士尼班车（班次需提前向酒店确认）。</p>
+    </div>
+    <div class="timeline">
+      <div class="tl-card">
+        <div class="date">12.31 周三</div>
+        <div class="day">晚上抵达入住</div>
+        <div class="desc">晚上到浦东机场，乘酒店接机班车入住，不再安排外出，早点休息。</div>
+      </div>
+      <div class="tl-card">
+        <div class="date">01.01 周四</div>
+        <div class="day">迪士尼全天</div>
+        <div class="desc">元旦高峰，建议买早享卡提前入园，靠酒店班车或打车往返，刷项目、看花车、等烟花。</div>
+      </div>
+      <div class="tl-card">
+        <div class="date">01.02 周五</div>
+        <div class="day">逛吃一日</div>
+        <div class="desc">市区线、浦东轻松线、金山乐高、陆家嘴滨江、临港海昌五选一；跨区路线通勤较远，往返时间较长。</div>
+      </div>
+      <div class="tl-card">
+        <div class="date">01.03 周六</div>
+        <div class="day">半日游 · 晚班机</div>
+        <div class="desc">白天玩半天，傍晚回酒店取行李，乘 MU5541（21:25 浦东 T1 → 23:15 长乐 T1）返程。</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 交通：去程 ===== -->
+  <section>
+    <div class="sec-head">
+      <div class="en">Outbound · Dec 31</div>
+      <h2>12.31 去程：东航 MU5546（已确定）</h2>
+      <p>18:50 长乐 T1 起飞，20:20 到浦东 T1，落地后衔接酒店接机。</p>
+    </div>
+    <div class="options" data-group="outbound">
+      <div class="opt selected" data-value="东航 MU5546｜18:50 长乐 T1 → 20:20 浦东 T1｜约¥540起（含机建燃油130）">
+        <div class="opt-tag">¥540 起 · 含机建燃油 130</div>
+        <div class="opt-title">东航 MU5546 · 长乐 T1 → 浦东 T1（已定）</div>
+        <div class="opt-en">China Eastern MU5546</div>
+        <div class="price">18:50 起飞 · 20:20 抵达 · 全程 1 时 30 分 · 票价 ¥410 起 + 机建燃油 130 = 约 <b>¥540 起</b> · 托运 20KG</div>
+        <ul>
+          <li>中机型，无餐食，到达准点率 100%；退改 ¥0 起，以购票规则为准</li>
+          <li>20:20 落地浦东后，坐酒店免费接机班车直达祝桥酒店</li>
+          <li>浦东机场距酒店约 9.1 公里，车程 18–20 分钟</li>
+          <li>提前 2 小时到长乐 T1 安检；落地后先联系酒店确认接机班次与上车点</li>
+        </ul>
+        <div class="fit">住机场片区，夜间落地直接接驳酒店，不用折返市区</div>
+      </div>
+      <div class="opt" data-value="高铁（福州 → 上海虹桥，备选）">
+        <div class="opt-tag">¥377.5 起</div>
+        <div class="opt-title">高铁 · 虹桥站（备选）</div>
+        <div class="opt-en">High-speed Rail</div>
+        <div class="price">二等座约 <b>377.5 元</b> · 全程约 4 小时</div>
+        <ul>
+          <li>准点率高、行李不限额，不受天气流量管制影响</li>
+          <li>但虹桥在浦西，距祝桥酒店约 40 公里，夜间地铁不便，需打车约 1 小时</li>
+          <li>拖着行李从虹桥转场到机场片区成本较高</li>
+        </ul>
+        <div class="fit">适合：只认铁路、不介意夜间长距离转场</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 交通：返程 ===== -->
+  <section>
+    <div class="sec-head">
+      <div class="en">Return · Jan 3</div>
+      <h2>01.03 返程：东航 MU5541（已确定）</h2>
+      <p>晚班机，白天可玩半天；傍晚回酒店取行李，再去浦东机场 T1。</p>
+    </div>
+    <div class="options" data-group="ret">
+      <div class="opt selected" data-value="东航 MU5541｜21:25 浦东 T1 → 23:15 长乐 T1｜约¥507（含机建燃油130）">
+        <div class="opt-tag">¥507 · 含机建燃油 130</div>
+        <div class="opt-title">东航 MU5541 · 浦东 T1 → 长乐 T1（已定）</div>
+        <div class="opt-en">China Eastern MU5541</div>
+        <div class="price">21:25 起飞 · 23:15 抵达 · 全程 1 时 50 分 · 票价约 377 元（学生已减 15）+ 机建燃油 130 = 约 <b>507 元</b> · 托运 20KG</div>
+        <ul>
+          <li>机型空客 320(中)，无餐食；可自备小零食和水</li>
+          <li>21:25 起飞，建议 19:25 前到 T1 值机；酒店距机场约 9.1 公里、车程 18–20 分钟</li>
+          <li>白天半日游后回酒店取行李，再乘送机班车或打车去机场</li>
+        </ul>
+        <div class="fit">晚班机留出白天半天，行程不赶，与祝桥酒店位置匹配</div>
+      </div>
+      <div class="opt" data-value="高铁（上海虹桥 → 福州，备选）">
+        <div class="opt-tag">¥377.5 起</div>
+        <div class="opt-title">高铁 · 虹桥站（备选，不推荐）</div>
+        <div class="opt-en">High-speed Rail</div>
+        <div class="price">二等座约 <b>377.5 元</b> · 全程约 4 小时</div>
+        <ul>
+          <li>需从祝桥长途转场到虹桥，约 40 公里、1 小时车程</li>
+          <li>与已订晚班飞机不符，仅作航班取消时的应急备选</li>
+        </ul>
+        <div class="fit">仅在 MU5541 取消、改走铁路时考虑</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 每日行程 ===== -->
+  <section>
+    <div class="sec-head">
+      <div class="en">Daily Plan</div>
+      <h2>每日路线安排</h2>
+    </div>
+
+    <!-- 12.31 -->
+    <div class="day-block">
+      <div class="day-head">
+        <span class="date">12.31</span>
+        <h3>抵达日 · 入住休整</h3>
+        <span class="en">Arrival &amp; Check-in</span>
+      </div>
+      <div class="route">
+        <div class="stop">
+          <div class="time">18:50 起飞</div>
+          <div class="place">长乐 T1 → 浦东 T1</div>
+          <div class="note">MU5546，18:50 长乐 T1 起飞，建议 16:50 前到机场安检；带好身份证。</div>
+        </div>
+        <div class="stop">
+          <div class="time">20:20 抵达</div>
+          <div class="place">浦东 T1 · 接机入住</div>
+          <div class="note">20:20 落地浦东 T1，联系酒店乘免费接机班车到祝桥酒店放行李，酒店附近简单用餐。</div>
+        </div>
+        <div class="stop">
+          <div class="time">夜间</div>
+          <div class="place">休整备物资</div>
+          <div class="note">备好次日零食、空水杯，问清次日迪士尼班车时间，早点休息，不熬夜跨年。</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 1.1 迪士尼 -->
+    <div class="day-block">
+      <div class="day-head">
+        <span class="date">01.01</span>
+        <h3>上海迪士尼全天</h3>
+        <span class="en">Shanghai Disneyland</span>
+      </div>
+      <div class="route">
+        <div class="stop">
+          <div class="time">清晨</div>
+          <div class="place">早享入园</div>
+          <div class="note">按酒店迪士尼班车时间出发（班次提前向前台确认），无班车则打车约 20 分钟；早享卡提前 1 小时入园，优先冲疯狂动物城热力追踪。</div>
+        </div>
+        <div class="stop">
+          <div class="time">白天</div>
+          <div class="place">刷项目 + 花车</div>
+          <div class="note">加勒比海盗、七个小矮人矿山车、飞越地平线、雷鸣山漂流、创极速光轮，午后看花车巡游。</div>
+        </div>
+        <div class="stop">
+          <div class="time">晚上</div>
+          <div class="place">城堡 + 烟花</div>
+          <div class="note">奇想花园占位等烟花秀，结束后按酒店班车安排返程；错过班车就打车回祝桥酒店。</div>
+        </div>
+      </div>
+      <div class="warn">
+        <b>票务：</b>成人票约 719 元，早享卡 149 元起，均在官方 App「上海迪士尼度假区」提前购买；元旦无现场票。黄牛速通、内部通道均为骗局。
+      </div>
+      <details class="food-fold">
+        <summary>迪士尼小镇正餐（6 家，1.1 晚餐 / 1.3 半日 A 同批，点击展开）</summary>
+        <div class="food-grid" data-group="food">
+          <div class="shop" data-value="一风堂 IPPUDO（迪士尼小镇）">
+            <div class="shop-name">一风堂 IPPUDO</div>
+            <div class="shop-area">迪士尼小镇 · 日式拉面连锁</div>
+            <div class="shop-dish">招牌：豚骨拉面、赤丸新味、饺子，分量扎实</div>
+            <div class="shop-price">人均 51–100 元</div>
+          </div>
+          <div class="shop" data-value="丼丼屋 DONDONYA（迪士尼小镇）">
+            <div class="shop-name">丼丼屋 DONDONYA</div>
+            <div class="shop-area">迪士尼小镇 · 日式简餐连锁</div>
+            <div class="shop-dish">招牌：牛肉丼、鳗鱼丼、定食套餐，出餐快</div>
+            <div class="shop-price">人均 51–100 元</div>
+          </div>
+          <div class="shop" data-value="蓝蛙 blue frog（迪士尼小镇店）">
+            <div class="shop-name">蓝蛙 blue frog</div>
+            <div class="shop-area">迪士尼小镇店 · 西式西餐连锁</div>
+            <div class="shop-dish">招牌：汉堡、牛排、沙拉、鸡尾酒，适合家庭聚餐</div>
+            <div class="shop-price">人均 101–300 元</div>
+          </div>
+          <div class="shop" data-value="芝乐坊 The Cheesecake Factory（迪士尼小镇）">
+            <div class="shop-name">芝乐坊 The Cheesecake Factory</div>
+            <div class="shop-area">迪士尼小镇 · 美式国际正餐连锁</div>
+            <div class="shop-dish">招牌：汉堡、意面、海鲜沙拉，分量大，收尾芝士蛋糕</div>
+            <div class="shop-price">人均 101–300 元</div>
+          </div>
+          <div class="shop" data-value="蔡澜港式点心（迪士尼小镇）">
+            <div class="shop-name">蔡澜港式点心</div>
+            <div class="shop-area">迪士尼小镇 · 中式点心正餐</div>
+            <div class="shop-dish">招牌：虾饺、烧腊、流沙包、港式茶饮，出品精致</div>
+            <div class="shop-price">人均 101–300 元</div>
+          </div>
+          <div class="shop" data-value="湊湊火锅·茶憩（迪士尼小镇）">
+            <div class="shop-name">湊湊火锅·茶憩</div>
+            <div class="shop-area">迪士尼小镇 · 火锅连锁</div>
+            <div class="shop-dish">招牌：台式麻辣锅、肥牛、鸭血豆腐，配奶茶</div>
+            <div class="shop-price">人均 101–300 元</div>
+          </div>
+        </div>
+      </details>
+    </div>
+
+    <!-- 1.2 五选一 -->
+    <div class="day-block">
+      <div class="day-head">
+        <span class="date">01.02</span>
+        <h3>逛玩一日 · 五选一</h3>
+        <span class="en">Choose One</span>
+      </div>
+      <div class="options" data-group="day2">
+        <div class="opt" data-value="方案 A · 市区经典线（豫园 → 南京路 → 外滩）">
+          <div class="opt-tag">无门票 · 餐饮 80–150</div>
+          <div class="opt-title">方案 A · 市区经典线</div>
+          <div class="opt-en">Classic Downtown Route</div>
+          <ul>
+            <li>12:00 豫园商城，九曲桥与新年灯组，午餐逛大壶春生煎、南翔小笼</li>
+            <li>14:00 南京路步行街，鲜得来排骨年糕、王家沙蟹壳黄</li>
+            <li>16:30 外滩看万国建筑，亮灯后夜景；可坐 2 元金陵东路轮渡到东昌路看江景</li>
+            <li>18:30 外白渡桥打卡陆家嘴三件套，结束后打车 / 地铁返祝桥酒店</li>
+          </ul>
+          <div class="fit">适合：想逛经典地标；但祝桥到浦西单程较远，需预留充足通勤时间</div>
+          <div class="commute">
+            <div class="commute-row"><span class="mode">驾车 · 酒店→豫园</span><span><b>41–51 分</b> / 38.3–40.1 km，过路费约 4–8 元</span></div>
+            <div class="commute-row"><span class="mode">公交 · 酒店→豫园</span><span>约 1 时 56 分 / ¥8，步行 2.2 km</span></div>
+            <div class="commute-sub">豫园→南京路步行约 1.2 km / 15 分；南京路→外滩步行约 1 km / 13 分；返程驾车约 40–50 分。</div>
+          </div>
+          <div class="route-map" data-route-map='[{"n":"祝桥酒店","lat":31.143871,"lng":121.763451},{"n":"豫园","lat":31.227077,"lng":121.49236},{"n":"南京路步行街","lat":31.236095,"lng":121.479535},{"n":"外滩","lat":31.232884,"lng":121.492712}]'></div>
+          <details class="food-fold">
+            <summary>正餐与老字号（8 家，点击展开）</summary>
+            <div class="food-grid" data-group="food">
+              <div class="shop" data-value="绿波廊（豫园路115号）">
+                <div class="shop-name">绿波廊</div>
+                <div class="shop-area">豫园路 115 号 · 本帮正餐</div>
+                <div class="shop-dish">招牌：响油鳝糊、眉毛酥、蟹粉小笼、桂花拉糕</div>
+                <div class="shop-price">人均 150–300 元</div>
+              </div>
+              <div class="shop" data-value="上海老饭店（豫园路120号）">
+                <div class="shop-name">上海老饭店</div>
+                <div class="shop-area">豫园路 120 号 · 百年本帮菜</div>
+                <div class="shop-dish">招牌：八宝鸭、油爆虾、草头圈子、红烧肉</div>
+                <div class="shop-price">人均约 150 元</div>
+              </div>
+              <div class="shop" data-value="德兴馆（豫园路110号）">
+                <div class="shop-name">德兴馆</div>
+                <div class="shop-area">豫园路 110 号 · 本帮面饭</div>
+                <div class="shop-dish">招牌：焖蹄面、红烧肉、焖肉，适合正餐简吃</div>
+                <div class="shop-price">人均约 40 元</div>
+              </div>
+              <div class="shop" data-value="南翔馒头店（豫园路85号）">
+                <div class="shop-name">南翔馒头店</div>
+                <div class="shop-area">豫园路 85 号 · 九曲桥畔</div>
+                <div class="shop-dish">招牌：鲜肉小笼、蟹粉小笼，先开窗后喝汤</div>
+                <div class="shop-price">人均 50–80 元</div>
+              </div>
+              <div class="shop" data-value="大壶春（豫园路128号）">
+                <div class="shop-name">大壶春</div>
+                <div class="shop-area">豫园路 128 号 · 生煎老字号</div>
+                <div class="shop-dish">招牌：鲜肉生煎、虾肉生煎，配咖喱牛肉汤</div>
+                <div class="shop-price">人均约 30 元</div>
+              </div>
+              <div class="shop" data-value="鲜得来（南京路沿线）">
+                <div class="shop-name">鲜得来</div>
+                <div class="shop-area">南京路沿线 · 老字号小吃正餐</div>
+                <div class="shop-dish">招牌：排骨年糕、春卷、双档，配辣酱油</div>
+                <div class="shop-price">人均约 30 元</div>
+              </div>
+              <div class="shop" data-value="王家沙（南京路沿线）">
+                <div class="shop-name">王家沙</div>
+                <div class="shop-area">南京路沿线 · 点心正餐</div>
+                <div class="shop-dish">招牌：蟹粉小笼、蟹壳黄、鲜肉小馄饨、两面黄</div>
+                <div class="shop-price">人均约 50 元</div>
+              </div>
+              <div class="shop" data-value="O'eat（兴业太古汇店）">
+                <div class="shop-name">O'eat</div>
+                <div class="shop-area">静安区石门一路 288 号兴业太古汇 LG108 · 西式简餐 / brunch</div>
+                <div class="shop-dish">招牌：草莓派、舒芙蕾、手撕猪肉班尼迪蛋、首尔辣奶油意面、辣味牛肝菌饭；氛围适合约会拍照</div>
+                <div class="shop-price">人均约 100–150 元 · 南京路往西到太古汇可顺路</div>
+              </div>
+            </div>
+          </details>
+        </div>
+        <div class="opt" data-value="方案 B · 浦东轻松线（川沙古镇 → 百联川沙）">
+          <div class="opt-tag">无门票 · 餐饮 50–100</div>
+          <div class="opt-title">方案 B · 浦东轻松线（更推荐）</div>
+          <div class="opt-en">Relaxed Pudong Route</div>
+          <ul>
+            <li>12:00 川沙古镇，免费，古城墙、内史第，本地人烟火气，人少</li>
+            <li>老街吃塌饼、油墩子、菜饭肉皮汤，国营工农饭店本帮菜</li>
+            <li>14:00 百联川沙购物中心，室内暖和，逛街喝奶茶</li>
+            <li>晚上回祝桥酒店休息，车程比去浦西短</li>
+          </ul>
+          <div class="fit">适合：迪士尼后腿酸、不爱挤人；川沙离祝桥更近，通勤压力小</div>
+          <div class="commute">
+            <div class="commute-row"><span class="mode">驾车 · 酒店→川沙古镇</span><span><b>21–24 分</b> / 11.0–13.2 km</span></div>
+            <div class="commute-row"><span class="mode">公交 · 酒店→川沙古镇</span><span>约 59 分 / ¥2，步行 1 km</span></div>
+            <div class="commute-sub">古镇→百联川沙步行约 1 km / 12 分；晚上返程车程短。</div>
+          </div>
+          <div class="route-map" data-route-map='[{"n":"祝桥酒店","lat":31.143871,"lng":121.763451},{"n":"川沙古镇","lat":31.195847,"lng":121.703448},{"n":"百联川沙","lat":31.185082,"lng":121.697919}]'></div>
+          <details class="food-fold">
+            <summary>川沙 / 百联川沙正餐（5 家，点击展开）</summary>
+            <div class="food-grid" data-group="food">
+              <div class="shop" data-value="寿司郎 川沙店（川沙路4889弄8号潮人商城）">
+                <div class="shop-name">寿司郎 川沙店</div>
+                <div class="shop-area">川沙路 4889 弄 8 号潮人商城内 · 回转寿司连锁</div>
+                <div class="shop-dish">招牌：回转寿司、三文鱼、鳗鱼、寿司拼盘，价格透明</div>
+                <div class="shop-price">人均 60–90 元</div>
+              </div>
+              <div class="shop" data-value="国营工农饭店（中市街乔家弄8-10号）">
+                <div class="shop-name">国营工农饭店</div>
+                <div class="shop-area">中市街乔家弄 8–10 号 · 百年本帮老店</div>
+                <div class="shop-dish">招牌：响油鳝丝、草头圈子、八宝辣酱、红烧蹄膀</div>
+                <div class="shop-price">人均 55–160 元</div>
+              </div>
+              <div class="shop" data-value="小杨生煎（百联川沙 B1）">
+                <div class="shop-name">小杨生煎</div>
+                <div class="shop-area">川沙路 5398 号百联川沙购物中心 B1 · 生煎小吃连锁</div>
+                <div class="shop-dish">招牌：鲜肉生煎、藤椒大虾生煎、油豆腐牛肉粉丝汤、老鸭粉丝汤</div>
+                <div class="shop-price">人均约 27 元</div>
+              </div>
+              <div class="shop" data-value="宝粤楼（百联川沙）">
+                <div class="shop-name">宝粤楼</div>
+                <div class="shop-area">百联川沙购物中心 · 广式点心茶楼</div>
+                <div class="shop-dish">招牌：虾饺皇、金沙鲜虾红米肠、蜜汁叉烧包、大油条、顺德双皮奶</div>
+                <div class="shop-price">人均 70–100 元</div>
+              </div>
+              <div class="shop" data-value="汤伯府·现熬猪肚鸡火锅（百联川沙 3 楼）">
+                <div class="shop-name">汤伯府 猪肚鸡火锅</div>
+                <div class="shop-area">百联川沙购物中心 3 楼 · 猪肚鸡暖锅</div>
+                <div class="shop-dish">招牌：现熬猪肚鸡汤底、腊味煲仔饭、鲜蔬菌菇自助，天冷吃暖锅</div>
+                <div class="shop-price">人均 90–120 元</div>
+              </div>
+            </div>
+          </details>
+        </div>
+        <div class="opt" data-value="方案 C · 上海乐高乐园（金山）+ 韩国街酱蟹晚餐">
+          <div class="opt-tag">¥300 起 + 往返交通</div>
+          <div class="opt-title">方案 C · 乐高乐园 + 韩国街晚餐</div>
+          <div class="opt-en">LEGOLAND Shanghai &amp; Korean Town Dinner</div>
+          <ul>
+            <li>金山区枫泾镇乐缤路 999 号，八大主题区 75+ 项目，一日票 300 元起，需官方提前购票</li>
+            <li>祝桥酒店 → 上海南站：驾车约 45 分钟、38–42 公里；公共交通约 2 小时 20 分（地铁 2 号线转 1/3 号线约 9 元，或机场七线大巴约 22 元）</li>
+            <li>上海南站 → 金山北站：火车 19–25 分钟，票价 17–22 元；到站步行约 1 公里或公交 6 分钟到乐园北门</li>
+            <li>1.2 参考班次（上海南 → 金山北）：D2287 06:52→07:11 ¥18；G7509 10:43→11:02 ¥22；G7335 12:25→12:44 ¥22；D381 14:41→15:06 ¥17</li>
+            <li>热门：乐高大飞车弹射过山车；园内饥饿大嘴龙厨，积木牛肉汉堡、香辣鸡堡套餐配薯条饮料</li>
+            <li>傍晚出园驱车去闵行韩国街吃酱蟹晚餐，饭后再回祝桥酒店；绕这一段比直接回酒店多约 1 小时车程</li>
+          </ul>
+          <div class="fit">适合：乐高迷且想顺便吃韩料；祝桥到金山横跨上海，往返通勤长，需早出晚归，门票另购；公共交通不建议绕韩国街晚餐</div>
+          <div class="commute">
+            <div class="commute-row"><span class="mode">驾车 · 酒店→乐园直达</span><span><b>1 时 09–21 分</b> / 85.3–97.9 km，过路费 44–54 元</span></div>
+            <div class="commute-row"><span class="mode">驾车 · 乐园→草家酱蟹</span><span><b>约 52 分</b> / 55.5 km，过路费约 18 元（78% 高速）</span></div>
+            <div class="commute-row"><span class="mode">驾车 · 草家酱蟹→酒店</span><span><b>约 45 分</b> / 48.8 km，过路费约 3 元</span></div>
+            <div class="commute-row"><span class="mode">公交+火车 · 去程</span><span>约 3 时 38 分 / ¥22 起，步行 2.4 km</span></div>
+            <div class="commute-sub">酒店→上海南约 2 时 20 分（地铁 2 号线转 1/3 号线约 ¥9，或机场七线约 ¥22）；上海南→金山北火车 19–25 分 / ¥17–22；金山北→乐园步行约 1 km 或公交 6 分。晚间 G60 / 外环易拥堵，返程留缓冲。</div>
+          </div>
+          <div class="route-map" data-route-map='[{"n":"祝桥酒店","lat":31.143871,"lng":121.763451},{"n":"上海南站","lat":31.153161,"lng":121.429175},{"n":"金山北站","lat":30.894265,"lng":121.089508},{"n":"乐高乐园（金山）","lat":30.885176,"lng":121.098798},{"n":"草家真味酱蟹（韩国街）","lat":31.1721,"lng":121.375343}]'></div>
+          <details class="food-fold">
+            <summary>园内简餐 + 韩国街晚餐（2 家，点击展开）</summary>
+            <div class="food-grid" data-group="food">
+              <div class="shop" data-value="饥饿大嘴龙厨（乐高乐园内）">
+                <div class="shop-name">饥饿大嘴龙厨</div>
+                <div class="shop-area">乐高乐园内 · 乐园主题餐厅</div>
+                <div class="shop-dish">招牌：积木牛肉汉堡、香辣鸡堡套餐，配薯条饮料，园内快速填肚子</div>
+                <div class="shop-price">人均 60–90 元 · 白天园内午餐</div>
+              </div>
+              <div class="shop" data-value="草家真味酱蟹（天乐广场店）">
+                <div class="shop-name">草家真味酱蟹 · 炭火牛排</div>
+                <div class="shop-area">闵行区银亭路 68-78 号天乐广场北楼 2 楼 · 韩国街韩料</div>
+                <div class="shop-dish">招牌：酱油蟹 / 酱辣蟹拌饭、炭火牛排、活烤鳗鱼；蟹可 6 种吃法，店员帮忙挤蟹拌饭</div>
+                <div class="shop-price">酱蟹 128 元 / 份，人均约 130–180 元 · 乐高出园后驱车前往</div>
+              </div>
+            </div>
+          </details>
+        </div>
+        <div class="opt" data-value="方案 D · 陆家嘴滨江线（三件套 → 滨江大道 → 正大广场）">
+          <div class="opt-tag">无门票 · 餐饮 80–150</div>
+          <div class="opt-title">方案 D · 陆家嘴滨江线（浦东）</div>
+          <div class="opt-en">Lujiazui Riverside</div>
+          <ul>
+            <li>12:00 陆家嘴环形天桥，拍东方明珠与三件套外景，不登塔省门票</li>
+            <li>滨江大道沿江步道，隔江看外滩万国建筑与黄浦江景</li>
+            <li>午餐正大广场 / 国金中心，室内暖和，逛街喝奶茶</li>
+            <li>傍晚看对岸亮灯，结束后地铁 2 号线往祝桥方向返程</li>
+          </ul>
+          <div class="fit">适合：想看江景地标又不想过江挤浦西；全程在浦东一侧，通勤比市区线短</div>
+          <div class="commute">
+            <div class="commute-row"><span class="mode">驾车 · 酒店→滨江</span><span><b>37–43 分</b> / 35.9–36 km，过路费约 8 元</span></div>
+            <div class="commute-row"><span class="mode">公交 · 酒店→滨江</span><span>约 1 时 56 分 / ¥7–8，步行 2.5 km</span></div>
+            <div class="commute-sub">滨江大道→正大广场步行约 1 km / 12 分；返程地铁 2 号线往祝桥方向。</div>
+          </div>
+          <div class="route-map" data-route-map='[{"n":"祝桥酒店","lat":31.143871,"lng":121.763451},{"n":"陆家嘴滨江","lat":31.210473,"lng":121.512078},{"n":"正大广场","lat":31.236843,"lng":121.499272}]'></div>
+          <details class="food-fold">
+            <summary>正大广场 / 国金中心餐饮（4 家，点击展开）</summary>
+            <div class="food-grid" data-group="food">
+              <div class="shop" data-value="一风堂（国金中心 LG1）">
+                <div class="shop-name">一风堂 IPPUDO</div>
+                <div class="shop-area">世纪大道 8 号国金中心 LG1 · 日式拉面连锁</div>
+                <div class="shop-dish">招牌：白丸元味拉面、赤丸新味、葱拌面、炸鸡翼，面条可续</div>
+                <div class="shop-price">人均 51–100 元</div>
+              </div>
+              <div class="shop" data-value="大馥烧肉丼饭（国金中心 LG2）">
+                <div class="shop-name">大馥烧肉丼饭</div>
+                <div class="shop-area">国金中心 LG2 · 日式烧肉丼饭</div>
+                <div class="shop-dish">招牌：烧肉丼饭、鳗鱼丼，出餐快，适合商务简餐</div>
+                <div class="shop-price">人均 60–90 元</div>
+              </div>
+              <div class="shop" data-value="三号仓库（正大广场）">
+                <div class="shop-name">三号仓库</div>
+                <div class="shop-area">正大广场 · 创意中餐 / 海鲜，科技感空间</div>
+                <div class="shop-dish">招牌：古法葱油大黄鱼、家烧海鲜年糕、雪花牛肉咖喱锅、榴莲披萨；适合约会聚餐</div>
+                <div class="shop-price">人均 120–180 元</div>
+              </div>
+              <div class="shop" data-value="珍宝海鲜（国金中心）">
+                <div class="shop-name">珍宝海鲜 Jumbo Seafood</div>
+                <div class="shop-area">国金中心 · 新加坡老字号海鲜菜</div>
+                <div class="shop-dish">招牌：新加坡辣椒蟹、麦片活虾、苏东鬼马牛肉，预算充足正餐</div>
+                <div class="shop-price">人均 200 元以上</div>
+              </div>
+            </div>
+          </details>
+        </div>
+        <div class="opt" data-value="方案 E · 上海海昌海洋公园（临港）">
+          <div class="opt-tag">¥300 起 + 往返交通</div>
+          <div class="opt-title">方案 E · 上海海昌海洋公园</div>
+          <div class="opt-en">Haichang Ocean Park · Lingang</div>
+          <ul>
+            <li>浦东新区临港大道，极地动物、海豚鲸鱼表演、冰山北极馆、极地过山车</li>
+            <li>一日票约 300 元起，官方渠道提前购票；园内有餐厅与小卖部</li>
+            <li>祝桥酒店 → 临港约 30 公里，驾车约 40 分钟；公共交通换乘多，建议打车或拼车</li>
+            <li>1 月室外展区偏冷，留半天到一天看表演，注意给手机和相机保暖</li>
+          </ul>
+          <div class="fit">适合：喜欢海洋动物与表演；位置偏东南，往返需留足时间，门票另购</div>
+          <div class="commute">
+            <div class="commute-row"><span class="mode">驾车 · 酒店→海昌</span><span><b>33–35 分</b> / 34.2–34.5 km，过路费 3–10 元</span></div>
+            <div class="commute-row"><span class="mode">公交 · 酒店→海昌</span><span>约 1 时 48 分 / ¥7，步行 2.9 km（16 号线临港大道站）</span></div>
+            <div class="commute-sub">返程同路；临港片区公交末班车较早，晚间返程建议打车。</div>
+          </div>
+          <div class="route-map" data-route-map='[{"n":"祝桥酒店","lat":31.143871,"lng":121.763451},{"n":"海昌海洋公园","lat":30.913056,"lng":121.905687}]'></div>
+          <details class="food-fold">
+            <summary>园内餐厅（4 家，点击展开）</summary>
+            <div class="food-grid" data-group="food">
+              <div class="shop" data-value="企鹅主题餐厅（海昌南极企鹅馆）">
+                <div class="shop-name">企鹅主题餐厅</div>
+                <div class="shop-area">南极企鹅馆内 · 亲子主题餐厅</div>
+                <div class="shop-dish">靠窗看企鹅游水；卤肉饭、牛腩饭、儿童套餐配企鹅奶黄包</div>
+                <div class="shop-price">人均 78–100 元 · 饭点提前 10 分钟占位</div>
+              </div>
+              <div class="shop" data-value="汉堡王（海昌火山鲨鱼馆旁）">
+                <div class="shop-name">汉堡王</div>
+                <div class="shop-area">火山鲨鱼馆旁 · 园内快餐</div>
+                <div class="shop-dish">招牌：汉堡、薯条、单人套餐，赶演出简单填肚子</div>
+                <div class="shop-price">人均约 65 元</div>
+              </div>
+              <div class="shop" data-value="雨林美食街 / 极光餐厅（海昌园内）">
+                <div class="shop-name">雨林美食街 · 极光餐厅</div>
+                <div class="shop-area">园内平价简餐区</div>
+                <div class="shop-dish">招牌：中式牛肉面、照烧鸡腿饭、简餐套餐，选择多、价格适中</div>
+                <div class="shop-price">人均约 70 元</div>
+              </div>
+              <div class="shop" data-value="鲸鲨景观餐厅（海昌园内）">
+                <div class="shop-name">鲸鲨景观餐厅</div>
+                <div class="shop-area">270° 海底观景 · 高端景观餐厅</div>
+                <div class="shop-dish">海底观景位，海鲜套餐为主，预算充足、拍照打卡专用</div>
+                <div class="shop-price">人均 200 元以上</div>
+              </div>
+            </div>
+          </details>
+        </div>
+      </div>
+    </div>
+
+    <!-- 1.3 半日游 + 晚班机 -->
+    <div class="day-block">
+      <div class="day-head">
+        <span class="date">01.03</span>
+        <h3>半日游 · 晚班机返程（MU5541）</h3>
+        <span class="en">Half-day &amp; Evening Flight</span>
+      </div>
+      <div class="route">
+        <div class="stop">
+          <div class="time">中午 12:00 前</div>
+          <div class="place">退房 · 寄存行李</div>
+          <div class="note">酒店退房，大件行李寄前台，轻装出门玩半天。</div>
+        </div>
+        <div class="stop">
+          <div class="time">白天</div>
+          <div class="place">半日游 + 午餐</div>
+          <div class="note">下方四选一：迪士尼小镇 / 星愿公园、川沙古镇、世纪公园、陆家嘴滨江，均不进乐园。</div>
+        </div>
+        <div class="stop">
+          <div class="time">傍晚 17:30</div>
+          <div class="place">回酒店取行李</div>
+          <div class="note">返回祝桥酒店取行李、休整，避开晚间赶场。</div>
+        </div>
+        <div class="stop">
+          <div class="time">晚上 18:30</div>
+          <div class="place">前往浦东 T1</div>
+          <div class="note">乘送机班车或打车，车程约 18–20 分钟；19:25 前到 T1 值机，21:25 MU5541 起飞，23:15 到长乐。</div>
+        </div>
+      </div>
+      <div class="options" data-group="day3" style="margin-top:16px">
+        <div class="opt selected" data-value="半日 A · 迪士尼小镇 + 星愿公园（免费）">
+          <div class="opt-tag">免费 · 餐饮 50–100</div>
+          <div class="opt-title">半日 A · 迪士尼小镇 + 星愿公园</div>
+          <div class="opt-en">Disney Town &amp; Wishing Star Park</div>
+          <ul>
+            <li>免费开放，不用进乐园；湖边拍城堡外景，逛小镇商店、咖啡馆</li>
+            <li>午餐在小镇餐厅解决，选择多、室内暖和</li>
+            <li>离祝桥酒店近，往返轻松，适合最后一天放松</li>
+          </ul>
+          <div class="fit">推荐：不想再赶路，就近休闲拍照、逛小镇商店；午餐同 1.1 迪士尼小镇 6 家餐厅</div>
+          <div class="commute">
+            <div class="commute-row"><span class="mode">驾车 · 酒店→小镇</span><span><b>25–26 分</b> / 12.7–13.0 km</span></div>
+            <div class="commute-row"><span class="mode">公交 · 酒店→小镇</span><span>约 1 时 28 分 / ¥4，步行 2.2 km</span></div>
+            <div class="commute-sub">小镇与星愿公园相连，步行可达；午后返程回酒店取行李。</div>
+          </div>
+          <div class="route-map" data-route-map='[{"n":"祝桥酒店","lat":31.143871,"lng":121.763451},{"n":"迪士尼小镇","lat":31.139635,"lng":121.66173}]'></div>
+        </div>
+        <div class="opt" data-value="半日 B · 川沙古镇半日（老街小吃）">
+          <div class="opt-tag">免费 · 餐饮 30–80</div>
+          <div class="opt-title">半日 B · 川沙古镇半日</div>
+          <div class="opt-en">Chuansha Old Town</div>
+          <ul>
+            <li>古城墙、内史第、中市街老街，本地人烟火气，人少</li>
+            <li>吃塌饼、烧卖、菜饭肉皮汤，国营工农饭店可安排午餐</li>
+            <li>距祝桥比浦西近，午后返程回酒店取行李</li>
+          </ul>
+          <div class="fit">适合：想逛老街、吃本地小吃，不再去迪士尼片区；餐饮同方案 B 川沙 5 家</div>
+          <div class="commute">
+            <div class="commute-row"><span class="mode">驾车 · 酒店→古镇</span><span><b>21–24 分</b> / 11.0–13.2 km</span></div>
+            <div class="commute-row"><span class="mode">公交 · 酒店→古镇</span><span>约 59 分 / ¥2，步行 1 km</span></div>
+            <div class="commute-sub">午后返程回酒店取行李，通勤压力小。</div>
+          </div>
+          <div class="route-map" data-route-map='[{"n":"祝桥酒店","lat":31.143871,"lng":121.763451},{"n":"川沙古镇","lat":31.195847,"lng":121.703448}]'></div>
+        </div>
+        <div class="opt" data-value="半日 C · 世纪公园 + 世纪汇（浦东花木）">
+          <div class="opt-tag">免费 · 餐饮 50–100</div>
+          <div class="opt-title">半日 C · 世纪公园 + 世纪汇</div>
+          <div class="opt-en">Century Park &amp; Century Link</div>
+          <ul>
+            <li>地铁 2 号线沿线，世纪公园免费开放（需官方预约），湖边步道、大草坪冬季散步拍照</li>
+            <li>午餐在世纪汇广场，室内商圈，餐厅选择多、暖和</li>
+            <li>路线集中在浦东中部，午后回祝桥取行李，赶晚班机不赶场</li>
+          </ul>
+          <div class="fit">适合：想安静走走、逛商圈，又不想跑浦西或临港</div>
+          <div class="commute">
+            <div class="commute-row"><span class="mode">驾车 · 酒店→世纪公园</span><span><b>32–36 分</b> / 30.0–32.4 km，过路费 4–8 元</span></div>
+            <div class="commute-row"><span class="mode">公交 · 酒店→世纪公园</span><span>约 1 时 28 分 / ¥7，步行 1.3 km（2 号线世纪公园站）</span></div>
+            <div class="commute-sub">公园→世纪汇步行约 800 m / 10 分；午后回祝桥取行李。</div>
+          </div>
+          <div class="route-map" data-route-map='[{"n":"祝桥酒店","lat":31.143871,"lng":121.763451},{"n":"世纪公园","lat":31.215705,"lng":121.552551},{"n":"世纪汇广场","lat":31.22737,"lng":121.527276}]'></div>
+          <details class="food-fold">
+            <summary>世纪汇广场餐饮（4 家，点击展开）</summary>
+            <div class="food-grid" data-group="food">
+              <div class="shop" data-value="肉肉大米（世纪汇广场店）">
+                <div class="shop-name">肉肉大米</div>
+                <div class="shop-area">世纪汇广场 · 日式汉堡肉定食</div>
+                <div class="shop-dish">招牌：现烤日式汉堡肉、温泉蛋拌饭，米饭、汤、西兰花可续，8 种酱料 DIY</div>
+                <div class="shop-price">人均 60–90 元</div>
+              </div>
+              <div class="shop" data-value="留半山·香港厨房（世纪汇店）">
+                <div class="shop-name">留半山 · 香港厨房</div>
+                <div class="shop-area">世纪汇广场 · 港式茶餐厅</div>
+                <div class="shop-dish">招牌：蜜汁叉烧、避风塘大虾、砂锅茄子煲、鱼籽海味粉丝煲，锅气足</div>
+                <div class="shop-price">人均 80–120 元</div>
+              </div>
+              <div class="shop" data-value="Nam yah 纳觅洋（世纪汇）">
+                <div class="shop-name">Nam yah 纳觅洋</div>
+                <div class="shop-area">世纪汇广场 · 东南亚 / 娘惹菜</div>
+                <div class="shop-dish">招牌：甲必丹咖喱鸡、丛林绿咖喱牛肋条、海南鸡、酸汤石锅鱼，环境出片</div>
+                <div class="shop-price">人均 100–140 元</div>
+              </div>
+              <div class="shop" data-value="馥添饭店·浓汤广府菜（世纪汇 3 楼）">
+                <div class="shop-name">馥添饭店 · 浓汤广府菜</div>
+                <div class="shop-area">世纪汇广场 3 楼 · 广府粤菜</div>
+                <div class="shop-dish">招牌：红烧脆皮乳鸽、化州葱油鸡、避风塘青蟹、老火靓汤</div>
+                <div class="shop-price">人均 120–160 元</div>
+              </div>
+            </div>
+          </details>
+        </div>
+        <div class="opt" data-value="半日 D · 陆家嘴正大广场 + 滨江快闪">
+          <div class="opt-tag">免费 · 餐饮 80–150</div>
+          <div class="opt-title">半日 D · 陆家嘴滨江快闪</div>
+          <div class="opt-en">Lujiazui Riverside Quick Stop</div>
+          <ul>
+            <li>午后滨江步道拍东方明珠与三件套外景，隔江看外滩，不进收费景点</li>
+            <li>正大广场简餐、逛街补买伴手，室内暖和</li>
+            <li>时间紧只走滨江一段，15:30 前返程回酒店取行李，不耽误 18:30 去机场</li>
+          </ul>
+          <div class="fit">适合：最后一天还想补看江景地标；行程压在午后，留足赶机缓冲；餐饮同方案 D 陆家嘴 4 家</div>
+          <div class="commute">
+            <div class="commute-row"><span class="mode">驾车 · 酒店→滨江</span><span><b>37–43 分</b> / 35.9–36 km，过路费约 8 元</span></div>
+            <div class="commute-row"><span class="mode">公交 · 酒店→滨江</span><span>约 1 时 56 分 / ¥7–8，步行 2.5 km</span></div>
+            <div class="commute-sub">滨江→正大广场步行约 1 km；15:30 前返程，不耽误 18:30 去机场。</div>
+          </div>
+          <div class="route-map" data-route-map='[{"n":"祝桥酒店","lat":31.143871,"lng":121.763451},{"n":"陆家嘴滨江","lat":31.210473,"lng":121.512078},{"n":"正大广场","lat":31.236843,"lng":121.499272}]'></div>
+        </div>
+      </div>
+      <div class="warn">
+        <b>赶机提醒：</b>MU5541 为 21:25 起飞，国内航班建议提前 2 小时到 T1；送机班车班次有限，入住时向前台确认 18:30 前后的发车时间，若赶不上班车直接打车去浦东机场。
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 清单 ===== -->
+  <section>
+    <div class="sec-head">
+      <div class="en">Packing List &amp; Reminders</div>
+      <h2>准备清单与提醒</h2>
+    </div>
+    <div class="check-grid">
+      <div class="check">
+        <h4>证件与票务</h4>
+        <ul>
+          <li>身份证（乘车、入园、值机必备）</li>
+          <li>迪士尼门票、早享卡截图存好</li>
+          <li>高铁票 / 机票提前取好行程信息</li>
+          <li>酒店订单截图</li>
+        </ul>
+      </div>
+      <div class="check">
+        <h4>穿搭（1 月上海）</h4>
+        <ul>
+          <li>厚羽绒服、围巾，江边与夜间风大</li>
+          <li>舒适运动鞋，迪士尼一天暴走 1.5 万步以上</li>
+          <li>暖宝宝、薄手套</li>
+          <li>发箍可网上提前买，园区内较贵</li>
+        </ul>
+      </div>
+      <div class="check">
+        <h4>物资</h4>
+        <ul>
+          <li>充电宝、数据线</li>
+          <li>空水杯，园区有免费直饮水</li>
+          <li>独立密封零食（饼干、糖果）</li>
+          <li>雨衣（雷鸣山漂流用）</li>
+        </ul>
+      </div>
+      <div class="check">
+        <h4>禁止携带（乐园）</h4>
+        <ul>
+          <li>自拍杆、三脚架</li>
+          <li>自热食品、泡面</li>
+          <li>大件行李入园，可寄酒店或园区外寄存柜</li>
+        </ul>
+      </div>
+    </div>
+    <div class="warn">
+      <b>元旦提醒：</b>车票、酒店、迪士尼门票越临近越贵，需尽早锁定；豫园灯会核心区域需提前线上预约；外滩夜间可能临时封路，优先地铁出行；1 月早晚气温低，烟花在晚上，注意保暖。酒店接机、送机及迪士尼班车班次有限，入住时向前台确认时刻并预约，晚间返程留出打车备选。
+    </div>
+  </section>
+
+  <!-- ===== 汇总 ===== -->
+  <div class="summary">
+    <h3>你的所选方案 · Your Selection</h3>
+    <div class="sum-row" id="summaryRow">
+      <div><span>去程 12.31</span><span class="empty">未选择</span></div>
+      <div><span>01.02 路线</span><span class="empty">未选择</span></div>
+      <div><span>返程 01.03</span><span class="empty">未选择</span></div>
+      <div><span>01.03 安排</span><span class="empty">未选择</span></div>
+    </div>
+    <div class="sum-food">
+      <span class="food-label">已选店铺 · Selected Restaurants</span>
+      <div class="sum-tags" id="summaryFood"><span class="empty">未勾选店铺</span></div>
+    </div>
+  </div>
+
+</div>
+
+<footer>Fuzhou → Shanghai · New Year Disneyland Planner · 方案仅供参考，班次与价格以官方实时信息为准</footer>
+
+<script src="https://fastly.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+  const state = {
+    outbound: "东航 MU5546｜18:50 长乐 T1 → 20:20 浦东 T1",
+    day2: "",
+    ret: "东航 MU5541｜21:25 浦东 T1 → 23:15 长乐 T1",
+    day3: "半日 A · 迪士尼小镇 + 星愿公园（免费）",
+    food: []
+  };
+  const labels = { outbound: "去程 12.31", day2: "01.02 路线", ret: "返程 01.03", day3: "01.03 安排" };
+
+  // 单选：交通与路线方案
+  document.querySelectorAll(".options").forEach(group => {
+    const g = group.dataset.group;
+    group.querySelectorAll(".opt").forEach(card => {
+      card.addEventListener("click", () => {
+        group.querySelectorAll(".opt").forEach(c => c.classList.remove("selected"));
+        card.classList.add("selected");
+        state[g] = card.dataset.value;
+        renderSummary();
+      });
+    });
+  });
+
+  // 多选：店铺
+  document.querySelectorAll(".shop").forEach(card => {
+    card.addEventListener("click", e => {
+      e.stopPropagation();
+      const val = card.dataset.value;
+      const idx = state.food.indexOf(val);
+      if (idx >= 0) {
+        state.food.splice(idx, 1);
+        card.classList.remove("selected");
+      } else {
+        state.food.push(val);
+        card.classList.add("selected");
+      }
+      renderSummary();
+    });
+  });
+
+  document.querySelectorAll(".food-fold summary").forEach(s => {
+    s.addEventListener("click", e => e.stopPropagation());
+  });
+
+  function renderSummary(){
+    const row = document.getElementById("summaryRow");
+    const map = ["outbound","day2","ret","day3"];
+    row.innerHTML = map.map(key => {
+      const val = state[key]
+        ? `<span>${state[key]}</span>`
+        : `<span class="empty">未选择</span>`;
+      return `<div><span>${labels[key]}</span>${val}</div>`;
+    }).join("");
+
+    const foodBox = document.getElementById("summaryFood");
+    foodBox.innerHTML = state.food.length
+      ? state.food.map(f => `<span>${f}</span>`).join("")
+      : `<span class="empty">未勾选店铺</span>`;
+  }
+
+  // 坐标拉线示意地图
+  function hav(a, b){
+    const R = 6371, r = d => d * Math.PI / 180;
+    const dLat = r(b.lat - a.lat), dLng = r(b.lng - a.lng);
+    const s = Math.sin(dLat / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(dLng / 2) ** 2;
+    return 2 * R * Math.asin(Math.sqrt(s));
+  }
+  function renderRouteMaps(){
+    const maps = document.querySelectorAll("[data-route-map]");
+    const init = el => {
+      const pts = JSON.parse(el.dataset.routeMap);
+      const dist = pts.length >= 2 ? hav(pts[0], pts[pts.length - 1]) : 0;
+      const map = L.map(el, {scrollWheelZoom: false, zoomControl: false, attributionControl: true});
+      L.tileLayer("https://webrd0{s}.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&style=8&x={x}&y={y}&z={z}", {
+        attribution: "© 高德地图", subdomains: "1234", maxZoom: 19
+      }).addTo(map);
+      const latlngs = pts.map(p => [p.lat, p.lng]);
+      const last = pts.length - 1;
+      pts.forEach((p, i) => {
+        const isHome = i === 0, isDest = i === last;
+        L.circleMarker([p.lat, p.lng], {
+          radius: isHome || isDest ? 8 : 6, color: "#fff", weight: 2,
+          fillColor: isHome ? "#c8553d" : "#2f6f8f",
+          fillOpacity: isDest ? 1 : (isHome ? 1 : 0.55)
+        }).addTo(map).bindPopup(`<b>${p.n}</b><br>${p.lat.toFixed(4)}, ${p.lng.toFixed(4)}`);
+      });
+      L.polyline(latlngs, {color: "#c8553d", weight: 2, dashArray: "6 5"}).addTo(map)
+        .bindTooltip(`直线约 ${dist.toFixed(1)} km`, {permanent: true, direction: "center", className: "map-tip"});
+      map.fitBounds(L.latLngBounds(latlngs).pad(0.35));
+      if (!el.nextElementSibling || !el.nextElementSibling.classList.contains("map-note")) {
+        const note = document.createElement("div");
+        note.className = "map-note";
+        note.textContent = "底图 © 高德地图；虚线为直线距离，实际道路时间与里程以上方通勤表及导航为准。";
+        el.after(note);
+      }
+    };
+    if (!("IntersectionObserver" in window)) { maps.forEach(init); return; }
+    const io = new IntersectionObserver(entries => {
+      entries.forEach(e => { if (e.isIntersecting) { init(e.target); io.unobserve(e.target); } });
+    }, {rootMargin: "200px"});
+    maps.forEach(m => io.observe(m));
+  }
+
+  renderSummary();
+  renderRouteMaps();
+</script>
+</body>
+</html>
